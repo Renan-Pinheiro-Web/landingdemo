@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Leads | DP Beauty Gestão</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { dp: { blue: '#081E60', silver: '#B1B2B0', silverLight: '#D8DADB' } },
+                    fontFamily: { sans: ['Lato', 'sans-serif'], serif: ['Cinzel', 'serif'] },
+                }
+            }
+        }
+    </script>
+    <style>
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #081E60; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #B1B2B0; border-radius: 10px; }
+        .glass-card { background: rgba(8,30,96,0.95); backdrop-filter: blur(10px); border: 1px solid rgba(177,178,176,0.2); }
+        .bg-metallic { background: linear-gradient(45deg,#8E8F8D,#D8DADB,#8E8F8D); background-size: 200% auto; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen font-sans">
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 z-[200] transform translate-y-20 opacity-0 transition-all duration-500 pointer-events-none">
+        <div class="bg-dp-blue border border-dp-silver/30 text-white px-8 py-4 rounded-sm shadow-2xl flex items-center gap-3">
+            <i class="fas fa-check-circle text-dp-silver"></i>
+            <span id="toast-message" class="uppercase tracking-widest text-xs font-bold"></span>
+        </div>
+    </div>
+
+    <!-- NAVBAR -->
+    <nav class="bg-dp-blue text-white py-4 px-6 sticky top-0 z-50 shadow-lg">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-4">
+                <img src="ChatGPT_Image_15_de_jan._de_2026__09_00_51-removebg-preview.png" alt="Logo" class="h-12">
+                <h1 class="hidden md:block font-serif text-lg tracking-widest border-l border-dp-silver/30 pl-4">Painel de Leads</h1>
+            </div>
+            <div class="flex items-center gap-4">
+                <span class="text-xs text-dp-silver hidden sm:inline bg-dp-silver/10 px-3 py-1 rounded-sm border border-dp-silver/20">
+                    <i class="fas fa-eye text-dp-silver text-[8px] mr-2"></i>Preview — Clientes só veem a landing
+                </span>
+                <a href="index.html" class="text-xs uppercase tracking-widest text-dp-silver/50 hover:text-dp-silver transition hidden sm:flex items-center gap-2"><i class="fas fa-arrow-left text-[10px]"></i> Landing</a>
+                <button id="btn-logout" class="text-xs uppercase tracking-widest hover:text-dp-silver transition">
+                    <i class="fas fa-sign-out-alt mr-2"></i>Sair
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- STATS -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            <div class="bg-white border border-gray-200 rounded-sm p-5 shadow-sm">
+                <p class="text-xs uppercase tracking-widest text-gray-400 mb-1">Total de Leads</p>
+                <p id="stat-total" class="text-3xl font-serif font-bold text-dp-blue">0</p>
+            </div>
+            <div class="bg-white border border-gray-200 rounded-sm p-5 shadow-sm">
+                <p class="text-xs uppercase tracking-widest text-gray-400 mb-1">Este Mês</p>
+                <p class="text-3xl font-serif font-bold text-dp-blue">7</p>
+            </div>
+            <div class="bg-white border border-gray-200 rounded-sm p-5 shadow-sm">
+                <p class="text-xs uppercase tracking-widest text-gray-400 mb-1">Estados</p>
+                <p class="text-3xl font-serif font-bold text-dp-blue">5</p>
+            </div>
+            <div class="bg-white border border-gray-200 rounded-sm p-5 shadow-sm">
+                <p class="text-xs uppercase tracking-widest text-gray-400 mb-1">Conversão</p>
+                <p class="text-3xl font-serif font-bold text-dp-blue">68%</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN TABLE -->
+    <main class="max-w-7xl mx-auto pb-12 px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+            <div>
+                <h2 class="text-2xl font-serif text-dp-blue font-bold">Gestão de Clientes</h2>
+                <p class="text-sm text-gray-500">Acompanhe e gerencie os interessados nos seus materiais.</p>
+            </div>
+            <div class="relative w-full md:w-80">
+                <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                <input type="text" id="search" placeholder="Pesquisar por nome ou cidade..."
+                    class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-sm focus:outline-none focus:border-dp-blue transition text-sm">
+            </div>
+        </div>
+
+        <div class="bg-white shadow-xl rounded-sm overflow-hidden border border-gray-200">
+            <div class="overflow-x-auto custom-scrollbar">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-100 text-dp-blue font-serif text-xs uppercase tracking-wider border-b">
+                            <th class="px-6 py-4 font-bold">Data</th>
+                            <th class="px-6 py-4 font-bold">Nome Completo</th>
+                            <th class="px-6 py-4 font-bold">Cidade</th>
+                            <th class="px-6 py-4 font-bold">E-mail / WhatsApp</th>
+                            <th class="px-6 py-4 font-bold text-center">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leads-table-body" class="divide-y divide-gray-100"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL EDIÇÃO -->
+    <div id="modal-edit" class="fixed inset-0 z-[150] hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="glass-card w-full max-w-lg p-8 rounded-sm shadow-2xl">
+            <h3 class="text-xl font-serif text-white tracking-widest mb-6 border-b border-dp-silver/20 pb-4">Editar Lead</h3>
+            <form id="form-edit-lead" class="space-y-4">
+                <input type="hidden" id="edit-id">
+                <div>
+                    <label class="block text-dp-silver text-[10px] uppercase tracking-widest mb-2">Nome Completo</label>
+                    <input type="text" id="edit-nome" required class="w-full bg-white/5 border border-dp-silver/30 rounded-sm py-2 px-4 text-white focus:outline-none focus:border-dp-silver transition">
+                </div>
+                <div>
+                    <label class="block text-dp-silver text-[10px] uppercase tracking-widest mb-2">E-mail</label>
+                    <input type="email" id="edit-email" required class="w-full bg-white/5 border border-dp-silver/30 rounded-sm py-2 px-4 text-white focus:outline-none focus:border-dp-silver transition">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-dp-silver text-[10px] uppercase tracking-widest mb-2">Telefone</label>
+                        <input type="text" id="edit-tel" required class="w-full bg-white/5 border border-dp-silver/30 rounded-sm py-2 px-4 text-white focus:outline-none focus:border-dp-silver transition">
+                    </div>
+                    <div>
+                        <label class="block text-dp-silver text-[10px] uppercase tracking-widest mb-2">Cidade</label>
+                        <input type="text" id="edit-cidade" required class="w-full bg-white/5 border border-dp-silver/30 rounded-sm py-2 px-4 text-white focus:outline-none focus:border-dp-silver transition">
+                    </div>
+                </div>
+                <div class="flex gap-4 mt-8 pt-4">
+                    <button type="button" onclick="fecharModal()" class="flex-1 py-3 text-white border border-white/20 rounded-sm hover:bg-white/10 transition uppercase tracking-widest text-[10px]">Cancelar</button>
+                    <button type="submit" class="flex-1 bg-metallic py-3 text-dp-blue font-bold rounded-sm hover:brightness-110 transition uppercase tracking-widest text-[10px]">Salvar Alterações</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+    // ============================================================
+    //  DEMO — Dados mockados, zero banco de dados
+    // ============================================================
+
+    let allLeads = [
+        { id: 1,  nome: 'Ana Paula Ferreira',     email: 'ana.ferreira@gmail.com',    telefone: '(11) 98721-4532', cidade: 'São Paulo - SP',       created_at: '2026-02-01T10:23:00' },
+        { id: 2,  nome: 'Juliana Costa Mendes',   email: 'ju.mendes@hotmail.com',     telefone: '(21) 97654-3210', cidade: 'Rio de Janeiro - RJ',  created_at: '2026-02-05T14:10:00' },
+        { id: 3,  nome: 'Mariana Oliveira Lima',  email: 'mariana.lima@gmail.com',    telefone: '(31) 99321-8876', cidade: 'Belo Horizonte - MG',  created_at: '2026-02-10T09:45:00' },
+        { id: 4,  nome: 'Fernanda Rocha Silva',   email: 'fernanda.rocha@outlook.com',telefone: '(41) 98543-2211', cidade: 'Curitiba - PR',        created_at: '2026-02-14T16:30:00' },
+        { id: 5,  nome: 'Camila Souza Pinto',     email: 'camila.pinto@gmail.com',    telefone: '(85) 99812-6543', cidade: 'Fortaleza - CE',       created_at: '2026-02-18T11:00:00' },
+        { id: 6,  nome: 'Beatriz Alves Santos',   email: 'bea.santos@gmail.com',      telefone: '(71) 97123-9988', cidade: 'Salvador - BA',        created_at: '2026-02-20T08:55:00' },
+        { id: 7,  nome: 'Larissa Martins Dias',   email: 'larissa.dias@yahoo.com',    telefone: '(62) 98234-5567', cidade: 'Goiânia - GO',         created_at: '2026-02-25T13:20:00' },
+        { id: 8,  nome: 'Isabela Nunes Carvalho', email: 'isa.carvalho@gmail.com',    telefone: '(51) 99765-4321', cidade: 'Porto Alegre - RS',    created_at: '2026-03-01T10:05:00' },
+        { id: 9,  nome: 'Patricia Gomes Vieira',  email: 'patricia.vieira@gmail.com', telefone: '(81) 98456-7890', cidade: 'Recife - PE',          created_at: '2026-03-04T15:40:00' },
+        { id: 10, nome: 'Renata Borges Teixeira', email: 'renata.teixeira@gmail.com', telefone: '(92) 97654-1123', cidade: 'Manaus - AM',          created_at: '2026-03-07T09:15:00' },
+    ];
+
+    // Toast
+    function showToast(mensagem) {
+        const toast = document.getElementById('toast');
+        const msg   = document.getElementById('toast-message');
+        msg.innerText = mensagem;
+        toast.classList.remove('translate-y-20', 'opacity-0');
+        setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 3000);
+    }
+
+    // Render tabela
+    function renderTable(leads) {
+        const tbody = document.getElementById('leads-table-body');
+        document.getElementById('stat-total').innerText = allLeads.length;
+
+        if (leads.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" class="px-6 py-10 text-center text-gray-400">Nenhum lead encontrado.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = leads.map(lead => {
+            const data  = new Date(lead.created_at).toLocaleDateString('pt-BR');
+            const fone  = lead.telefone.replace(/\D/g, '');
+            return `
+            <tr class="hover:bg-gray-50 transition">
+                <td class="px-6 py-4 text-[10px] text-gray-500 uppercase tracking-tighter whitespace-nowrap">${data}</td>
+                <td class="px-6 py-4 font-bold text-dp-blue text-sm whitespace-nowrap">${lead.nome}</td>
+                <td class="px-6 py-4 text-sm text-gray-600 whitespace-nowrap">${lead.cidade}</td>
+                <td class="px-6 py-4">
+                    <div class="flex flex-col">
+                        <span class="text-[11px] text-gray-400 mb-1">${lead.email}</span>
+                        <a href="https://wa.me/55${fone}" target="_blank" class="text-green-600 hover:text-green-700 font-bold text-sm flex items-center gap-1">
+                            <i class="fab fa-whatsapp"></i> ${lead.telefone}
+                        </a>
+                    </div>
+                </td>
+                <td class="px-6 py-4 text-center">
+                    <div class="flex justify-center gap-4">
+                        <button onclick="abrirModalEdicao(${lead.id})" class="text-blue-400 hover:text-blue-600 transition" title="Editar">
+                            <i class="fas fa-pencil-alt"></i>
+                        </button>
+                        <button onclick="deletarLead(${lead.id})" class="text-red-300 hover:text-red-500 transition" title="Excluir">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>`;
+        }).join('');
+    }
+
+    // Busca
+    document.getElementById('search').addEventListener('input', (e) => {
+        const t = e.target.value.toLowerCase();
+        renderTable(allLeads.filter(l =>
+            l.nome.toLowerCase().includes(t) || l.cidade.toLowerCase().includes(t)
+        ));
+    });
+
+    // Modal edição
+    function abrirModalEdicao(id) {
+        const lead = allLeads.find(l => l.id === id);
+        if (!lead) return;
+        document.getElementById('edit-id').value     = lead.id;
+        document.getElementById('edit-nome').value   = lead.nome;
+        document.getElementById('edit-email').value  = lead.email;
+        document.getElementById('edit-tel').value    = lead.telefone;
+        document.getElementById('edit-cidade').value = lead.cidade;
+        const modal = document.getElementById('modal-edit');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function fecharModal() {
+        const modal = document.getElementById('modal-edit');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+
+    document.getElementById('form-edit-lead').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = parseInt(document.getElementById('edit-id').value);
+        const idx = allLeads.findIndex(l => l.id === id);
+        if (idx > -1) {
+            allLeads[idx].nome     = document.getElementById('edit-nome').value;
+            allLeads[idx].email    = document.getElementById('edit-email').value;
+            allLeads[idx].telefone = document.getElementById('edit-tel').value;
+            allLeads[idx].cidade   = document.getElementById('edit-cidade').value;
+        }
+        fecharModal();
+        renderTable(allLeads);
+        showToast('DADOS ATUALIZADOS COM SUCESSO');
+    });
+
+    // Excluir com confirmação via toast
+    let pendingDeleteId = null;
+
+    function deletarLead(id) {
+        pendingDeleteId = id;
+        const lead = allLeads.find(l => l.id === id);
+        showConfirmToast(`Excluir "${lead.nome}"?`);
+    }
+
+    function confirmarExclusao() {
+        if (pendingDeleteId === null) return;
+        allLeads = allLeads.filter(l => l.id !== pendingDeleteId);
+        pendingDeleteId = null;
+        fecharConfirmToast();
+        renderTable(allLeads);
+        showToast('LEAD EXCLUÍDO COM SUCESSO');
+    }
+
+    function cancelarExclusao() {
+        pendingDeleteId = null;
+        fecharConfirmToast();
+    }
+
+    function showConfirmToast(mensagem) {
+        const ct = document.getElementById('confirm-toast');
+        document.getElementById('confirm-toast-message').innerText = mensagem;
+        ct.classList.remove('translate-y-20', 'opacity-0');
+        ct.classList.add('pointer-events-auto');
+    }
+
+    function fecharConfirmToast() {
+        const ct = document.getElementById('confirm-toast');
+        ct.classList.add('translate-y-20', 'opacity-0');
+        ct.classList.remove('pointer-events-auto');
+    }
+
+    // Logout → volta para login
+    document.getElementById('btn-logout').addEventListener('click', () => {
+        window.location.href = 'login.html';
+    });
+
+    // Fechar modal clicando fora
+    document.getElementById('modal-edit').addEventListener('click', function(e) {
+        if (e.target === this) fecharModal();
+    });
+
+    // Init
+    renderTable(allLeads);
+    </script>
+    <!-- CONFIRM TOAST -->
+    <div id="confirm-toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 z-[300] transform translate-y-20 opacity-0 transition-all duration-500 pointer-events-none">
+        <div class="bg-white border border-gray-200 rounded-sm shadow-2xl px-6 py-4 flex items-center gap-6 min-w-[320px]">
+            <div class="flex items-center gap-3 flex-1">
+                <div class="w-8 h-8 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0">
+                    <i class="fas fa-trash text-red-500 text-xs"></i>
+                </div>
+                <span id="confirm-toast-message" class="text-dp-blue font-bold text-sm"></span>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="cancelarExclusao()" class="text-xs uppercase tracking-widest text-gray-400 hover:text-gray-600 transition px-3 py-2 border border-gray-200 rounded-sm">
+                    Cancelar
+                </button>
+                <button onclick="confirmarExclusao()" class="text-xs uppercase tracking-widest bg-red-500 hover:bg-red-600 text-white transition px-3 py-2 rounded-sm font-bold">
+                    Excluir
+                </button>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
